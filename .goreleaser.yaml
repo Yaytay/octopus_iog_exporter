@@ -1,0 +1,63 @@
+version: 2
+
+project_name: octopus_iog_exporter
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: octopus_iog_exporter
+    main: ./main.go
+    binary: octopus_iog_exporter
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X octopus_iog_exporter/internal/version.version={{ .Version }}
+      - -X octopus_iog_exporter/internal/version.commit={{ .Commit }}
+      - -X octopus_iog_exporter/internal/version.date={{ .Date }}
+
+dockers:
+  - id: image-amd64
+    ids:
+      - octopus_iog_exporter
+    dockerfile: Dockerfile
+    use: buildx
+    goos: linux
+    goarch: amd64
+    image_templates:
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:{{ .Version }}-amd64
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:latest-amd64
+
+  - id: image-arm64
+    ids:
+      - octopus_iog_exporter
+    dockerfile: Dockerfile
+    use: buildx
+    goos: linux
+    goarch: arm64
+    image_templates:
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:{{ .Version }}-arm64
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:latest-arm64
+
+docker_manifests:
+  - name_template: ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:{{ .Version }}
+    image_templates:
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:{{ .Version }}-amd64
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:{{ .Version }}-arm64
+
+  - name_template: ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:latest
+    image_templates:
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:latest-amd64
+      - ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}/octopus_iog_exporter:latest-arm64
+
+release:
+  github:
+    owner: "{{ tolower .Env.GITHUB_REPOSITORY_OWNER }}"
+    name: octopus_iog_exporter
